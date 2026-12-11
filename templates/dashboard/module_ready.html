@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ module_name }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}{{ module_name }}{% endblock %}
+
+{% block content %}
+<div class="erp-card">
+    <h2 class="erp-card-title">{{ module_name }}</h2>
+    <p style="color: var(--text-secondary); margin-top: 8px;">
+        Permission check passed for your role (<strong>{{ request.user.get_role_display }}</strong>). This module will be built in its upcoming phase.
+    </p>
+</div>
+{% endblock %}

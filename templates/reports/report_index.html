@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ report_title }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-tabs-bar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        margin-bottom: 20px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .report-tabs-bar::-webkit-scrollbar {
+        height: 4px;
+    }
+    .report-tabs-bar::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.14);
+        border-radius: 4px;
+    }
+    .report-tab-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: var(--surface-white);
+        border: 1px solid var(--border-hairline);
+        color: var(--ink-secondary);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        transition: all 0.18s ease;
+    }
+    .report-tab-pill:hover {
+        color: var(--ink-primary);
+        border-color: var(--border-medium);
+    }
+    .report-tab-pill.active {
+        background: var(--vip-charcoal);
+        color: #ffffff;
+        border-color: var(--vip-charcoal);
+        box-shadow: 0 4px 12px rgba(29, 29, 31, 0.16);
+    }
+    .report-tab-pill.active i {
+        color: var(--vip-orange);
+    }
+    .preset-chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+    .preset-chip {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--bg-canvas);
+        color: var(--ink-secondary);
+        text-decoration: none;
+        border: 1px solid var(--border-hairline);
+    }
+    .preset-chip:hover {
+        background: var(--vip-orange-tint);
+        color: var(--vip-orange);
+        border-color: rgba(242, 101, 34, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Header with Export Actions -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-chart-line"></i> DEALERSHIP INTELLIGENCE</div>
+        <h2 class="hero-title">{{ report_title }}</h2>
+        <p class="hero-subtitle">{{ date_label }}</p>
+    </div>
+    <div class="hero-actions">
+        <a href="{% url 'reports:export_csv' %}?type={{ active_type }}&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-outline">
+            <i class="fa-solid fa-file-csv" style="color:var(--success-text);"></i> Export CSV
+        </a>
+        <a href="{% url 'reports:export_pdf' %}?type={{ active_type }}&start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-electric">
+            <i class="fa-solid fa-file-pdf"></i> Download PDF
+        </a>
+    </div>
+</div>
+
+<!-- 9 Report Type Selector Pills -->
+<div class="report-tabs-bar" role="tablist">
+    {% for code, label, icon in report_types %}
+        <a href="?type={{ code }}&start_date={{ start_date }}&end_date={{ end_date }}"
+           class="report-tab-pill {% if active_type == code %}active{% endif %}">
+            <i class="fa-solid {{ icon }}"></i>
+            <span>{{ label }}</span>
+        </a>
+    {% endfor %}
+</div>
+
+<!-- Date Range Filter Card -->
+<div class="erp-card">
+    <form method="get" class="form-grid" style="align-items: end; gap: 12px;">
+        <input type="hidden" name="type" value="{{ active_type }}">
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">From Date</label>
+            <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">To Date</label>
+            <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+                <i class="fa-solid fa-filter"></i> Apply Date Range
+            </button>
+        </div>
+    </form>
+
+    <div class="preset-chips">
+        <span style="font-size:0.76rem; color:var(--ink-tertiary); align-self:center; margin-right:4px;">Quick Range:</span>
+        <a href="?type={{ active_type }}&start_date={{ presets.today.0 }}&end_date={{ presets.today.1 }}" class="preset-chip">Today</a>
+        <a href="?type={{ active_type }}&start_date={{ presets.week.0 }}&end_date={{ presets.week.1 }}" class="preset-chip">Last 7 Days</a>
+        <a href="?type={{ active_type }}&start_date={{ presets.month.0 }}&end_date={{ presets.month.1 }}" class="preset-chip">This Month</a>
+        <a href="?type={{ active_type }}&start_date={{ presets.year.0 }}&end_date={{ presets.year.1 }}" class="preset-chip">This Year</a>
+    </div>
+</div>
+
+<!-- 4 Live Summary KPI Tiles -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+    {% for card in kpi_cards %}
+    <div class="kpi-card {% if card.featured %}featured{% endif %}">
+        <div class="kpi-top">
+            <span class="kpi-label">{{ card.label }}</span>
+            <div class="kpi-icon {% if card.featured %}orange-glow{% else %}orange{% endif %}">
+                <i class="fa-solid fa-chart-simple"></i>
+            </div>
+        </div>
+        <div class="kpi-value">{{ card.value }}</div>
+        <div class="kpi-meta">{{ card.meta }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Interactive Chart.js Analytics Card -->
+<div class="erp-card">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title" id="reportChartTitle">Visual Analytics</h3>
+            <p class="erp-card-subtitle">Generated directly from live showroom database records</p>
+        </div>
+        <span class="badge badge-info">Chart.js Live</span>
+    </div>
+    <div class="chart-canvas-wrap" style="height: 290px;">
+        <canvas id="analyticsReportChart"></canvas>
+    </div>
+</div>
+
+<!-- Structured Report Data Table -->
+<div class="erp-card">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title">{{ report_title }} &mdash; Detailed Breakdown</h3>
+            <p class="erp-card-subtitle">{{ rows|length }} record(s) matched</p>
+        </div>
+    </div>
+
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    {% for h in headers %}
+                        <th>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    {% for cell in row %}
+                        <td class="tabular-nums">{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-folder-open"></i>
+        <p style="font-weight:600; color:var(--ink-primary); margin-bottom:4px;">No records found in this date range</p>
+        <p style="font-size:0.84rem;">Try expanding the From/To dates above or switch to another report tab.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const cfg = {{ chart_config_json|safe }};
+    const titleEl = document.getElementById('reportChartTitle');
+    if (titleEl && cfg.title) {
+        titleEl.textContent = cfg.title;
+    }
+
+    const canvas = document.getElementById('analyticsReportChart');
+    if (!canvas) return;
+
+    const hasData = cfg.values && cfg.values.length > 0;
+    const labels = hasData ? cfg.labels : ['No Records in Selected Period'];
+    const values = hasData ? cfg.values : [0];
+
+    const palette = ['#f26522', '#2c3136', '#d99b26', '#137333', '#0071e3', '#6e6e73'];
+
+    new Chart(canvas.getContext('2d'), {
+        type: cfg.type === 'doughnut' ? 'doughnut' : 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: cfg.datasetLabel || 'Value',
+                data: values,
+                backgroundColor: cfg.type === 'doughnut'
+                    ? (hasData ? palette : ['#e5e5ea'])
+                    : 'rgba(242, 101, 34, 0.88)',
+                borderRadius: cfg.type === 'doughnut' ? 0 : 8,
+                borderWidth: 0,
+                maxBarThickness: 44
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: cfg.type === 'doughnut' ? '68%' : undefined,
+            plugins: {
+                legend: {
+                    display: cfg.type === 'doughnut',
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#1d1d1f',
+                    padding: 12,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: function (ctx) {
+                            const raw = ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed;
+                            if (cfg.isCurrency) {
+                                return ' ₹' + Number(raw).toLocaleString('en-IN');
+                            }
+                            return ' ' + Number(raw).toLocaleString('en-IN');
+                        }
+                    }
+                }
+            },
+            scales: cfg.type === 'doughnut' ? {} : {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#6e6e73', font: { family: 'Plus Jakarta Sans', size: 11 } }
+                },
+                y: {
+                    beginAtZero: true,
+                    border: { display: false },
+                    grid: { color: 'rgba(0,0,0,0.05)' },
+                    ticks: {
+                        color: '#6e6e73',
+                        font: { family: 'Plus Jakarta Sans', size: 11 },
+                        callback: function (val) {
+                            return cfg.isCurrency
+                                ? '₹' + Number(val).toLocaleString('en-IN')
+                                : Number(val).toLocaleString('en-IN');
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

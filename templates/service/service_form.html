@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="erp-card" style="max-width: 920px; margin: 0 auto;">
+    <div class="erp-card-header">
+        <div>
+            <h2 class="erp-card-title">{{ title }}</h2>
+            <p class="erp-card-subtitle">Log vehicle details, reported issue, technician assignment &amp; service charges.</p>
+        </div>
+        <a href="{% url 'service:list' %}" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <label class="form-label" style="margin-bottom:0;">Customer *</label>
+                    <a href="{% url 'customers:create' %}?next={% url 'service:create' %}" style="font-size:0.78rem; font-weight:700; color:var(--vip-orange); text-decoration:none;">
+                        + New Customer
+                    </a>
+                </div>
+                {{ form.customer }}
+                {% if form.customer.errors %}<div class="error-text">{{ form.customer.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">E-Bike Model *</label>
+                {{ form.ebike }}
+                {% if form.ebike.errors %}<div class="error-text">{{ form.ebike.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Chassis Number *</label>
+                {{ form.chassis_number }}
+                {% if form.chassis_number.errors %}<div class="error-text">{{ form.chassis_number.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Assigned Technician</label>
+                {{ form.assigned_technician }}
+                {% if form.assigned_technician.errors %}<div class="error-text">{{ form.assigned_technician.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Service Date *</label>
+                {{ form.service_date }}
+                {% if form.service_date.errors %}<div class="error-text">{{ form.service_date.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Next Service Date (Reminder)</label>
+                {{ form.next_service_date }}
+                {% if form.next_service_date.errors %}<div class="error-text">{{ form.next_service_date.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Job Status *</label>
+                {{ form.status }}
+                {% if form.status.errors %}<div class="error-text">{{ form.status.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Total Service Charges (₹) *</label>
+                {{ form.service_charges }}
+                {% if form.service_charges.errors %}<div class="error-text">{{ form.service_charges.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Service Charge Estimator Helper -->
+        <div style="background:var(--bg-canvas); border-radius:16px; padding:16px 18px; margin-bottom:18px; border:1px solid var(--border-hairline);">
+            <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--vip-orange); margin-bottom:10px;">
+                <i class="fa-solid fa-calculator"></i> Quick Charge Calculator (Optional Helper)
+            </div>
+            <div class="form-grid" style="gap:12px;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" style="font-size:0.78rem;">Labor / Inspection Fee (₹)</label>
+                    <input type="number" id="calcLabor" class="form-control" min="0" step="1" placeholder="e.g., 350">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" style="font-size:0.78rem;">Spare Parts / Consumables (₹)</label>
+                    <input type="number" id="calcParts" class="form-control" min="0" step="1" placeholder="e.g., 850">
+                </div>
+                <div style="display:flex; align-items:end;">
+                    <button type="button" id="applyChargeCalc" class="btn btn-outline" style="width:100%;">
+                        Apply Sum to Charges
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Problem Description &amp; Work Notes *</label>
+            {{ form.problem_description }}
+            {% if form.problem_description.errors %}<div class="error-text">{{ form.problem_description.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;">
+            <button type="submit" class="btn btn-electric">
+                <i class="fa-solid fa-floppy-disk"></i> Save Service Record
+            </button>
+            <a href="{% url 'service:list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chassisMap = {{ chassis_map_json|safe }};
+    const ebikeSelect = document.getElementById('id_ebike');
+    const chassisInput = document.getElementById('id_chassis_number');
+
+    if (ebikeSelect && chassisInput) {
+        ebikeSelect.addEventListener('change', function () {
+            const mapped = chassisMap[ebikeSelect.value];
+            if (mapped && !chassisInput.value.trim()) {
+                chassisInput.value = mapped;
+            }
+        });
+    }
+
+    const applyBtn = document.getElementById('applyChargeCalc');
+    const laborInput = document.getElementById('calcLabor');
+    const partsInput = document.getElementById('calcParts');
+    const totalInput = document.getElementById('id_service_charges');
+
+    if (applyBtn && totalInput) {
+        applyBtn.addEventListener('click', function () {
+            const labor = Math.max(0, parseFloat(laborInput.value || '0'));
+            const parts = Math.max(0, parseFloat(partsInput.value || '0'));
+            totalInput.value = (labor + parts).toFixed(2);
+        });
+    }
+});
+</script>
+{% endblock %}

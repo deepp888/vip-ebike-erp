@@ -1,0 +1,172 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}VIP E-BIKE ERP{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}?v=5.0">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="erp-wrapper">
+    <!-- Mobile Blur Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar (Company Logo placed cleanly in Sidebar Header) -->
+    <aside class="erp-sidebar" id="erpSidebar">
+        <div class="sidebar-brand">
+            <a href="{% url 'dashboard:index' %}">
+                <img src="{% static 'images/vipebike.png' %}" alt="VIP E-BIKE Logo">
+            </a>
+            <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Workspace</div>
+            <a href="{% url 'dashboard:index' %}" class="nav-link-item {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="nav-section-title">Showroom</div>
+            <a href="{% url 'inventory:list' %}" class="nav-link-item {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}">
+                <i class="fa-solid fa-motorcycle"></i>
+                <span>E-Bike Inventory</span>
+            </a>
+
+            <a href="{% url 'customers:list' %}" class="nav-link-item {% if request.resolver_match.app_name == 'customers' %}active{% endif %}">
+                <i class="fa-solid fa-users"></i>
+                <span>Customers</span>
+            </a>
+
+            {% if request.user.is_admin_role or request.user.is_manager_role or request.user.is_sales_role %}
+            <a href="{% url 'sales:list' %}" class="nav-link-item {% if request.resolver_match.app_name == 'sales' %}active{% endif %}">
+                <i class="fa-solid fa-receipt"></i>
+                <span>Sales &amp; Billing</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.is_admin_role or request.user.is_manager_role or request.user.is_service_role %}
+            <a href="{% url 'service:list' %}" class="nav-link-item {% if request.resolver_match.app_name == 'service' %}active{% endif %}">
+                <i class="fa-solid fa-screwdriver-wrench"></i>
+                <span>Service &amp; Repairs</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.is_admin_role or request.user.is_manager_role %}
+            <div class="nav-section-title">Intelligence</div>
+            <a href="{% url 'reports:index' %}" class="nav-link-item {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Reports &amp; Analytics</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.is_admin_role %}
+            <a href="{% url 'accounts:staff_list' %}" class="nav-link-item {% if 'staff' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>Staff &amp; Roles</span>
+            </a>
+            {% endif %}
+
+            <div class="nav-section-title">Account</div>
+            <a href="{% url 'accounts:profile' %}" class="nav-link-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i class="fa-solid fa-circle-user"></i>
+                <span>My Profile</span>
+            </a>
+            <a href="{% url 'accounts:change_password' %}" class="nav-link-item {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}">
+                <i class="fa-solid fa-key"></i>
+                <span>Change Password</span>
+            </a>
+            <a href="{% url 'accounts:logout' %}" class="nav-link-item">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Sign Out</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="erp-main">
+        <header class="erp-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open Menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="breadcrumb-pill">
+                    <span class="breadcrumb-brand-prefix">VIP E-BIKE</span>
+                    <i class="fa-solid fa-chevron-right breadcrumb-chevron" style="font-size:0.65rem; opacity:0.45;"></i>
+                    <span class="current">{% block page_title %}Overview{% endblock %}</span>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <span class="role-pill">{{ request.user.get_role_display }}</span>
+                <a href="{% url 'accounts:profile' %}" class="user-chip">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" alt="Avatar" class="user-avatar">
+                    {% else %}
+                        <div class="user-avatar">{{ request.user.username|slice:":1"|upper }}</div>
+                    {% endif %}
+                    <span class="user-chip-name">
+                        {{ request.user.get_full_name|default:request.user.username }}
+                    </span>
+                </a>
+            </div>
+        </header>
+
+        <main class="erp-content">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" data-auto-dismiss>
+                        <span>{{ message }}</span>
+                        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:inherit;">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="erp-footer">
+            <div><strong>VIP E-BIKE</strong> &bull; The Future is Electric</div>
+            <div>Showroom Enterprise ERP</div>
+        </footer>
+    </div>
+
+    <!-- iOS-Style Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <a href="{% url 'dashboard:index' %}" class="mobile-tab-item {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Home</span>
+        </a>
+        <a href="{% url 'inventory:list' %}" class="mobile-tab-item {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}">
+            <i class="fa-solid fa-motorcycle"></i>
+            <span>Bikes</span>
+        </a>
+        {% if request.user.is_admin_role or request.user.is_manager_role or request.user.is_sales_role %}
+        <a href="{% url 'sales:list' %}" class="mobile-tab-item {% if request.resolver_match.app_name == 'sales' %}active{% endif %}">
+            <i class="fa-solid fa-receipt"></i>
+            <span>Sales</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'customers:list' %}" class="mobile-tab-item {% if request.resolver_match.app_name == 'customers' %}active{% endif %}">
+            <i class="fa-solid fa-users"></i>
+            <span>Clients</span>
+        </a>
+        <button type="button" class="mobile-tab-item" id="mobileMoreBtn">
+            <i class="fa-solid fa-bars"></i>
+            <span>Menu</span>
+        </button>
+    </nav>
+</div>
+
+<script src="{% static 'js/main.js' %}?v=5.0"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

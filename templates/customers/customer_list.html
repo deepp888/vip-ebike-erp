@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Customers | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Customers{% endblock %}
+
+{% block content %}
+<!-- Hero Header -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-users"></i> DEALERSHIP CRM</div>
+        <h2 class="hero-title">Customer Directory</h2>
+        <p class="hero-subtitle">Manage buyer profiles, vehicle ownership, purchase records &amp; service history.</p>
+    </div>
+    {% if can_edit_customers %}
+    <div class="hero-actions">
+        <a href="{% url 'customers:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-user-plus"></i> Add Customer
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 4 Live CRM KPIs -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+    <div class="kpi-card featured">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Customers</span>
+            <div class="kpi-icon orange-glow"><i class="fa-solid fa-user-group"></i></div>
+        </div>
+        <div class="kpi-value">{{ total_customers|intcomma }}</div>
+        <div class="kpi-meta">Registered showroom clients</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Active Buyers</span>
+            <div class="kpi-icon green"><i class="fa-solid fa-bag-shopping"></i></div>
+        </div>
+        <div class="kpi-value">{{ active_buyers|intcomma }}</div>
+        <div class="kpi-meta">Customers with E-Bike orders</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">New This Month</span>
+            <div class="kpi-icon orange"><i class="fa-solid fa-user-check"></i></div>
+        </div>
+        <div class="kpi-value">{{ new_this_month|intcomma }}</div>
+        <div class="kpi-meta">Joined current billing month</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Customer Revenue</span>
+            <div class="kpi-icon titanium"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        </div>
+        <div class="kpi-value">₹{{ total_customer_revenue|floatformat:0|intcomma }}</div>
+        <div class="kpi-meta">Total lifetime sales value</div>
+    </div>
+</div>
+
+<!-- Search & City Filter -->
+<div class="erp-card">
+    <form method="get" class="form-grid" style="align-items: end; gap: 12px;">
+        <div class="form-group" style="margin-bottom:0; grid-column: span 2;">
+            <label class="form-label">Search by Name, Phone, Email or City</label>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="e.g., Aarav, 98765..., Ahmedabad">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">City</label>
+            <select name="city" class="form-select">
+                <option value="">All Cities</option>
+                {% for c in cities %}
+                    <option value="{{ c }}" {% if filters.city|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">
+                <i class="fa-solid fa-magnifying-glass"></i> Search
+            </button>
+            <a href="{% url 'customers:list' %}" class="btn btn-outline" title="Clear Filters">
+                <i class="fa-solid fa-rotate-left"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Customer Table -->
+<div class="erp-card">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title">Registered Buyers</h3>
+            <p class="erp-card-subtitle">Showing {{ customers|length }} customer profile(s)</p>
+        </div>
+    </div>
+
+    {% if customers %}
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Contact Info</th>
+                    <th>City</th>
+                    <th>Purchases</th>
+                    <th>Services</th>
+                    <th>Total Spent</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cust in customers %}
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:11px;">
+                            <div style="width:38px; height:38px; border-radius:50%; background:var(--vip-orange-tint); color:var(--vip-orange); font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                {{ cust.full_name|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <a href="{% url 'customers:detail' cust.pk %}" style="font-weight:700; color:var(--ink-primary); text-decoration:none;">
+                                    {{ cust.full_name }}
+                                </a>
+                                <div style="font-size:0.76rem; color:var(--ink-tertiary);">
+                                    Joined {{ cust.registration_date|date:"d M Y" }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="tabular-nums" style="font-weight:600;">{{ cust.phone_number }}</div>
+                        <div style="font-size:0.78rem; color:var(--ink-secondary);">{{ cust.email|default:"No email" }}</div>
+                    </td>
+                    <td>{{ cust.city }}</td>
+                    <td class="tabular-nums">
+                        <span class="badge badge-info">{{ cust.purchase_count }} order{{ cust.purchase_count|pluralize }}</span>
+                    </td>
+                    <td class="tabular-nums">
+                        <span class="badge badge-warning">{{ cust.service_count }} job{{ cust.service_count|pluralize }}</span>
+                    </td>
+                    <td class="tabular-nums">
+                        <strong>₹{{ cust.total_spent|floatformat:0|intcomma }}</strong>
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <a href="{% url 'customers:detail' cust.pk %}" class="btn btn-outline btn-sm" title="View Full Profile">
+                            <i class="fa-solid fa-eye"></i> Profile
+                        </a>
+                        {% if can_edit_customers %}
+                        <a href="{% url 'customers:edit' cust.pk %}" class="btn btn-primary btn-sm" title="Edit Customer">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-users"></i>
+        <p style="font-weight:600; color:var(--ink-primary); margin-bottom:6px;">No customers found</p>
+        <p style="font-size:0.85rem; margin-bottom:16px;">Register your first showroom customer to track purchases and services.</p>
+        {% if can_edit_customers %}
+        <a href="{% url 'customers:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-user-plus"></i> Add First Customer
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

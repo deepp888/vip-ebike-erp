@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}E-Bike Inventory | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}E-Bike Inventory{% endblock %}
+
+{% block content %}
+<!-- Header Card -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-motorcycle"></i> ELECTRIC FLEET &amp; STOCK</div>
+        <h2 class="hero-title">Showroom Inventory</h2>
+        <p class="hero-subtitle">Track models, chassis numbers, battery specs &amp; real-time stock levels.</p>
+    </div>
+    {% if can_manage_inventory %}
+    <div class="hero-actions">
+        <a href="{% url 'inventory:brand_list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-tags"></i> Brands
+        </a>
+        <a href="{% url 'inventory:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-plus"></i> Add E-Bike
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 4 Live Inventory KPIs -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+    <div class="kpi-card featured">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Stock Value</span>
+            <div class="kpi-icon orange-glow"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        </div>
+        <div class="kpi-value">₹{{ stock_valuation|floatformat:0|intcomma }}</div>
+        <div class="kpi-meta">Retail value on showroom floor</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Active Models</span>
+            <div class="kpi-icon titanium"><i class="fa-solid fa-layer-group"></i></div>
+        </div>
+        <div class="kpi-value">{{ total_models|intcomma }}</div>
+        <div class="kpi-meta">Registered active SKUs</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Units Available</span>
+            <div class="kpi-icon green"><i class="fa-solid fa-bolt"></i></div>
+        </div>
+        <div class="kpi-value">{{ total_units|intcomma }}</div>
+        <div class="kpi-meta">Ready for immediate delivery</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Low / Out of Stock</span>
+            <div class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        </div>
+        <div class="kpi-value">{{ low_stock_count|intcomma }}</div>
+        <div class="kpi-meta">At or below {{ low_stock_threshold }} units</div>
+    </div>
+</div>
+
+<!-- Search & Multi-Filter Bar -->
+<div class="erp-card">
+    <form method="get" class="form-grid" style="align-items: end; gap: 12px;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Search Model, Brand or Chassis</label>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="e.g., 450X, Ather, CHASSIS...">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Brand</label>
+            <select name="brand" class="form-select">
+                <option value="">All Brands</option>
+                {% for b in brands %}
+                    <option value="{{ b.id }}" {% if filters.brand == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Availability</label>
+            <select name="availability" class="form-select">
+                <option value="active" {% if filters.availability == 'active' %}selected{% endif %}>All Active Bikes</option>
+                <option value="in_stock" {% if filters.availability == 'in_stock' %}selected{% endif %}>In Stock (&gt;{{ low_stock_threshold }})</option>
+                <option value="low_stock" {% if filters.availability == 'low_stock' %}selected{% endif %}>Low Stock Alert</option>
+                <option value="out_of_stock" {% if filters.availability == 'out_of_stock' %}selected{% endif %}>Out of Stock (0)</option>
+                <option value="archived" {% if filters.availability == 'archived' %}selected{% endif %}>Archived Models</option>
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Min Price (₹)</label>
+            <input type="number" name="min_price" value="{{ filters.min_price }}" class="form-control" placeholder="e.g., 50000">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Max Price (₹)</label>
+            <input type="number" name="max_price" value="{{ filters.max_price }}" class="form-control" placeholder="e.g., 160000">
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">
+                <i class="fa-solid fa-magnifying-glass"></i> Filter
+            </button>
+            <a href="{% url 'inventory:list' %}" class="btn btn-outline" title="Reset Filters">
+                <i class="fa-solid fa-rotate-left"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Inventory Table Card -->
+<div class="erp-card">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title">E-Bike Fleet Directory</h3>
+            <p class="erp-card-subtitle">Showing {{ bikes|length }} vehicle record(s)</p>
+        </div>
+    </div>
+
+    {% if bikes %}
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>E-Bike Model</th>
+                    <th>Chassis No.</th>
+                    <th>Key Specs</th>
+                    <th>Selling Price</th>
+                    <th>Stock Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bike in bikes %}
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            {% if bike.image %}
+                                <img src="{{ bike.image.url }}" alt="{{ bike.model_name }}" style="width:52px; height:40px; object-fit:cover; border-radius:10px; border:1px solid var(--border-hairline); flex-shrink:0;">
+                            {% else %}
+                                <div style="width:52px; height:40px; border-radius:10px; background:var(--vip-orange-tint); color:var(--vip-orange); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa-solid fa-motorcycle"></i>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <a href="{% url 'inventory:detail' bike.pk %}" style="font-weight:700; color:var(--ink-primary); text-decoration:none;">
+                                    {{ bike.brand.name }} {{ bike.model_name }}
+                                </a>
+                                <div style="font-size:0.78rem; color:var(--ink-secondary);">
+                                    {{ bike.model_number }} &bull; {{ bike.color }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="font-family:monospace; font-size:0.83rem; font-weight:600;">
+                        {{ bike.chassis_number }}
+                    </td>
+                    <td>
+                        <div style="font-size:0.82rem; font-weight:600;">{{ bike.battery_capacity }} &bull; {{ bike.range_km }} km</div>
+                        <div style="font-size:0.76rem; color:var(--ink-secondary);">{{ bike.motor_power }} &bull; {{ bike.max_speed }} km/h</div>
+                    </td>
+                    <td class="tabular-nums">
+                        <strong>₹{{ bike.selling_price|floatformat:0|intcomma }}</strong>
+                    </td>
+                    <td>
+                        {% if bike.is_archived %}
+                            <span class="badge badge-warning">Archived</span>
+                        {% elif bike.stock_quantity == 0 %}
+                            <span class="badge badge-danger">Out of Stock</span>
+                        {% elif bike.is_low_stock %}
+                            <span class="badge badge-warning">Low: {{ bike.stock_quantity }} left</span>
+                        {% else %}
+                            <span class="badge badge-success">{{ bike.stock_quantity }} In Stock</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <a href="{% url 'inventory:detail' bike.pk %}" class="btn btn-outline btn-sm" title="View Details & Stock Log">
+                            <i class="fa-solid fa-eye"></i> View
+                        </a>
+                        {% if can_manage_inventory %}
+                        <a href="{% url 'inventory:edit' bike.pk %}" class="btn btn-primary btn-sm" title="Edit E-Bike">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-motorcycle"></i>
+        <p style="font-weight:600; color:var(--ink-primary); margin-bottom:6px;">No E-Bikes found matching your criteria</p>
+        <p style="font-size:0.85rem; margin-bottom:16px;">Add your showroom's electric bikes or clear active search filters.</p>
+        {% if can_manage_inventory %}
+        <a href="{% url 'inventory:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-plus"></i> Add First E-Bike
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

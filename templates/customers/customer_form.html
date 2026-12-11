@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="erp-card" style="max-width: 780px; margin: 0 auto;">
+    <div class="erp-card-header">
+        <div>
+            <h2 class="erp-card-title">{{ title }}</h2>
+            <p class="erp-card-subtitle">Enter customer contact details for billing, warranty &amp; service records.</p>
+        </div>
+        <a href="{% url 'customers:list' %}" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<div class="error-text">{{ form.full_name.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Phone Number (Unique) *</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<div class="error-text">{{ form.phone_number.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="error-text">{{ form.email.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">City *</label>
+                {{ form.city }}
+                {% if form.city.errors %}<div class="error-text">{{ form.city.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Complete Address *</label>
+            {{ form.address }}
+            {% if form.address.errors %}<div class="error-text">{{ form.address.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;">
+            <button type="submit" class="btn btn-electric">
+                <i class="fa-solid fa-floppy-disk"></i> Save Customer Profile
+            </button>
+            <a href="{% url 'customers:list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

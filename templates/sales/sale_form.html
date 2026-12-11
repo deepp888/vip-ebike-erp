@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+
+{% block title %}New Sale Order | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Create New Sale{% endblock %}
+
+{% block content %}
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-bolt"></i> POINT OF SALE &amp; BILLING</div>
+        <h2 class="hero-title">New E-Bike Sale Order</h2>
+        <p class="hero-subtitle">Stock deducts automatically and a unique GST invoice is generated upon confirmation.</p>
+    </div>
+    <div class="hero-actions">
+        <a href="{% url 'sales:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back to Sales
+        </a>
+    </div>
+</div>
+
+{% if not has_available_bikes %}
+<div class="alert alert-warning">
+    <span><strong>No E-Bikes in Stock:</strong> All active models currently have 0 stock. Please add stock in Inventory before creating a sale.</span>
+    <a href="{% url 'inventory:list' %}" class="btn btn-primary btn-sm">Go to Inventory</a>
+</div>
+{% endif %}
+
+<form method="post" novalidate id="saleOrderForm">
+    {% csrf_token %}
+    <div class="charts-grid" style="align-items: start;">
+        <!-- Left: Order & Payment Inputs -->
+        <div class="erp-card" style="margin-bottom:0;">
+            <div class="erp-card-header">
+                <h3 class="erp-card-title">Order &amp; Buyer Details</h3>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+            {% endif %}
+
+            <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <label class="form-label" style="margin-bottom:0;">Select Customer *</label>
+                    <a href="{% url 'customers:create' %}?next={% url 'sales:create' %}" style="font-size:0.8rem; font-weight:700; color:var(--vip-orange); text-decoration:none;">
+                        <i class="fa-solid fa-user-plus"></i> + New Customer
+                    </a>
+                </div>
+                {{ form.customer }}
+                {% if form.customer.errors %}<div class="error-text">{{ form.customer.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Select Available E-Bike *</label>
+                    {{ form.ebike }}
+                    {% if form.ebike.errors %}<div class="error-text">{{ form.ebike.errors.0 }}</div>{% endif %}
+                    <div id="stockHint" style="font-size:0.78rem; color:var(--ink-secondary); margin-top:5px;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Quantity *</label>
+                    {{ form.quantity }}
+                    {% if form.quantity.errors %}<div class="error-text">{{ form.quantity.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Showroom Discount (₹)</label>
+                    {{ form.discount }}
+                    {% if form.discount.errors %}<div class="error-text">{{ form.discount.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Applicable GST (%)</label>
+                    {{ form.gst_rate }}
+                    {% if form.gst_rate.errors %}<div class="error-text">{{ form.gst_rate.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <hr style="border:none; border-top:1px solid var(--border-hairline); margin: 8px 0 18px;">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Payment Method *</label>
+                    {{ form.payment_method }}
+                    {% if form.payment_method.errors %}<div class="error-text">{{ form.payment_method.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Payment Status *</label>
+                    {{ form.payment_status }}
+                    {% if form.payment_status.errors %}<div class="error-text">{{ form.payment_status.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group" id="partialAmountGroup" style="display:none;">
+                    <label class="form-label">Partial Amount Received (₹) *</label>
+                    {{ form.amount_paid }}
+                    {% if form.amount_paid.errors %}<div class="error-text">{{ form.amount_paid.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Transaction / Reference ID</label>
+                    {{ form.transaction_reference }}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Order &amp; Delivery Notes</label>
+                {{ form.notes }}
+            </div>
+        </div>
+
+        <!-- Right: Live Billing Breakdown Card -->
+        <div class="erp-card" style="margin-bottom:0; position:sticky; top:88px;">
+            <div class="erp-card-header">
+                <div>
+                    <h3 class="erp-card-title">Live Billing Summary</h3>
+                    <p class="erp-card-subtitle">Auto-calculated tax &amp; payable total</p>
+                </div>
+                <span class="badge badge-info">GST Invoice</span>
+            </div>
+
+            <div style="background:var(--bg-canvas); border-radius:16px; padding:16px; margin-bottom:18px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Selected Vehicle</div>
+                <div id="summaryBikeName" style="font-weight:700; font-size:0.98rem; color:var(--ink-primary); margin-top:4px;">
+                    Select an E-Bike model
+                </div>
+                <div id="summaryBikeChassis" style="font-family:monospace; font-size:0.8rem; color:var(--ink-secondary); margin-top:2px;">
+                    Chassis: --
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:0.92rem;">
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:var(--ink-secondary);">Unit Ex-Showroom Price</span>
+                    <strong class="tabular-nums" id="summaryUnitPrice">₹0.00</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:var(--ink-secondary);">Subtotal (<span id="summaryQty">1</span> unit)</span>
+                    <strong class="tabular-nums" id="summarySubtotal">₹0.00</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; color:var(--success-text);">
+                    <span>Showroom Discount</span>
+                    <strong class="tabular-nums" id="summaryDiscount">- ₹0.00</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:var(--ink-secondary);">Taxable Value</span>
+                    <strong class="tabular-nums" id="summaryTaxable">₹0.00</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:var(--ink-secondary);">GST (<span id="summaryGstPct">5.00</span>%)</span>
+                    <strong class="tabular-nums" id="summaryGstAmt">+ ₹0.00</strong>
+                </div>
+
+                <hr style="border:none; border-top:1px dashed var(--border-medium); margin:4px 0;">
+
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:700; font-size:1rem;">Final Payable Amount</span>
+                    <span class="tabular-nums" id="summaryFinal" style="font-size:1.5rem; font-weight:800; color:var(--vip-orange);">
+                        ₹0.00
+                    </span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-electric" style="width:100%; margin-top:22px; padding:13px; font-size:0.95rem;" {% if not has_available_bikes %}disabled{% endif %}>
+                <i class="fa-solid fa-check-circle"></i> Confirm Sale &amp; Generate Invoice
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const bikeCatalog = {{ bike_catalog_json|safe }};
+
+    const ebikeSelect = document.getElementById('id_ebike');
+    const qtyInput = document.getElementById('id_quantity');
+    const discountInput = document.getElementById('id_discount');
+    const gstInput = document.getElementById('id_gst_rate');
+    const statusSelect = document.getElementById('id_payment_status');
+    const partialGroup = document.getElementById('partialAmountGroup');
+    const stockHint = document.getElementById('stockHint');
+
+    function formatINR(val) {
+        return '₹' + Number(val || 0).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function togglePartialField() {
+        if (!statusSelect || !partialGroup) return;
+        partialGroup.style.display = (statusSelect.value === 'PARTIAL') ? 'block' : 'none';
+    }
+
+    function recalculateBill() {
+        const selectedId = ebikeSelect ? ebikeSelect.value : '';
+        const bike = bikeCatalog[selectedId];
+
+        let unitPrice = 0;
+        let maxStock = 0;
+
+        if (bike) {
+            unitPrice = bike.price;
+            maxStock = bike.stock;
+            document.getElementById('summaryBikeName').textContent = bike.name;
+            document.getElementById('summaryBikeChassis').textContent = 'Chassis: ' + bike.chassis;
+            stockHint.innerHTML = `<span style="color:var(--success-text); font-weight:600;">Available in Showroom: ${maxStock} unit(s)</span>`;
+            if (qtyInput) qtyInput.max = maxStock;
+        } else {
+            document.getElementById('summaryBikeName').textContent = 'Select an E-Bike model';
+            document.getElementById('summaryBikeChassis').textContent = 'Chassis: --';
+            stockHint.textContent = '';
+        }
+
+        const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+        const discount = Math.max(0, parseFloat(discountInput.value || '0'));
+        const gstRate = Math.max(0, parseFloat(gstInput.value || '0'));
+
+        const subtotal = unitPrice * qty;
+        const effectiveDiscount = Math.min(discount, subtotal);
+        const taxable = Math.max(0, subtotal - effectiveDiscount);
+        const gstAmt = (taxable * gstRate) / 100;
+        const finalAmt = taxable + gstAmt;
+
+        document.getElementById('summaryUnitPrice').textContent = formatINR(unitPrice);
+        document.getElementById('summaryQty').textContent = qty;
+        document.getElementById('summarySubtotal').textContent = formatINR(subtotal);
+        document.getElementById('summaryDiscount').textContent = '- ' + formatINR(effectiveDiscount);
+        document.getElementById('summaryTaxable').textContent = formatINR(taxable);
+        document.getElementById('summaryGstPct').textContent = gstRate.toFixed(2);
+        document.getElementById('summaryGstAmt').textContent = '+ ' + formatINR(gstAmt);
+        document.getElementById('summaryFinal').textContent = formatINR(finalAmt);
+    }
+
+    if (ebikeSelect) ebikeSelect.addEventListener('change', recalculateBill);
+    if (qtyInput) qtyInput.addEventListener('input', recalculateBill);
+    if (discountInput) discountInput.addEventListener('input', recalculateBill);
+    if (gstInput) gstInput.addEventListener('input', recalculateBill);
+    if (statusSelect) statusSelect.addEventListener('change', togglePartialField);
+
+    togglePartialField();
+    recalculateBill();
+});
+</script>
+{% endblock %}

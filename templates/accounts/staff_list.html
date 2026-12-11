@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Staff & Roles | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Staff &amp; Role Management{% endblock %}
+
+{% block content %}
+<div class="erp-card">
+    <div class="erp-card-header">
+        <h2 class="erp-card-title">Showroom Team Accounts</h2>
+        <a href="{% url 'accounts:staff_create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-user-plus"></i> Add New Staff
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for staff in staff_members %}
+                <tr>
+                    <td><strong>{{ staff.get_full_name|default:staff.username }}</strong></td>
+                    <td>{{ staff.username }}</td>
+                    <td><span class="badge badge-info">{{ staff.get_role_display }}</span></td>
+                    <td>{{ staff.phone|default:"-" }}</td>
+                    <td>
+                        {% if staff.is_active %}
+                            <span class="badge badge-success">Active</span>
+                        {% else %}
+                            <span class="badge badge-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'accounts:staff_edit' staff.pk %}" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

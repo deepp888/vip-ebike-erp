@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ ebike.brand.name }} {{ ebike.model_name }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}E-Bike Details{% endblock %}
+
+{% block content %}
+<!-- Top Header -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow">{{ ebike.brand.name }} &bull; {{ ebike.model_number }}</div>
+        <h2 class="hero-title">{{ ebike.model_name }} ({{ ebike.color }})</h2>
+        <p class="hero-subtitle">Chassis Number: <strong style="font-family:monospace;">{{ ebike.chassis_number }}</strong></p>
+    </div>
+    <div class="hero-actions">
+        <a href="{% url 'inventory:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+        {% if can_manage_inventory %}
+        <a href="{% url 'inventory:edit' ebike.pk %}" class="btn btn-primary">
+            <i class="fa-solid fa-pen"></i> Edit Details
+        </a>
+        <form method="post" action="{% url 'inventory:toggle_archive' ebike.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline">
+                {% if ebike.is_archived %}
+                    <i class="fa-solid fa-box-open"></i> Restore
+                {% else %}
+                    <i class="fa-solid fa-box-archive"></i> Archive
+                {% endif %}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-split-grid">
+    <!-- Left: Image & Pricing Overview -->
+    <div class="erp-card" style="margin-bottom:0;">
+        {% if ebike.image %}
+            <div style="background:var(--bg-canvas); border-radius:16px; padding:16px; text-align:center; margin-bottom:20px;">
+                <img src="{{ ebike.image.url }}" alt="{{ ebike.model_name }}" style="max-height:240px; max-width:100%; object-fit:contain; border-radius:12px;">
+            </div>
+        {% else %}
+            <div style="background:var(--bg-canvas); border-radius:16px; padding:42px 20px; text-align:center; margin-bottom:20px; color:var(--ink-tertiary);">
+                <i class="fa-solid fa-motorcycle" style="font-size:3rem; color:var(--vip-orange); margin-bottom:8px;"></i>
+                <p style="font-size:0.85rem;">No product image uploaded</p>
+            </div>
+        {% endif %}
+
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:14px;">
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.76rem; color:var(--ink-secondary); font-weight:600;">Selling Price</div>
+                <div class="tabular-nums" style="font-size:1.35rem; font-weight:800; color:var(--vip-orange); margin-top:2px;">
+                    ₹{{ ebike.selling_price|floatformat:0|intcomma }}
+                </div>
+            </div>
+
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.76rem; color:var(--ink-secondary); font-weight:600;">Available Stock</div>
+                <div class="tabular-nums" style="font-size:1.35rem; font-weight:800; margin-top:2px;">
+                    {{ ebike.stock_quantity }} Units
+                </div>
+            </div>
+
+            {% if can_manage_inventory %}
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.76rem; color:var(--ink-secondary); font-weight:600;">Purchase Cost</div>
+                <div class="tabular-nums" style="font-size:1.1rem; font-weight:700; margin-top:2px;">
+                    ₹{{ ebike.purchase_price|floatformat:0|intcomma }}
+                </div>
+            </div>
+
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.76rem; color:var(--ink-secondary); font-weight:600;">Unit Margin</div>
+                <div class="tabular-nums" style="font-size:1.1rem; font-weight:700; color:var(--success-text); margin-top:2px;">
+                    +₹{{ ebike.profit_margin|floatformat:0|intcomma }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if ebike.description %}
+        <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border-hairline);">
+            <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary); margin-bottom:4px;">Description</div>
+            <p style="font-size:0.9rem; color:var(--ink-secondary);">{{ ebike.description }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right: Technical Specs & Stock Adjustment -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="erp-card" style="margin-bottom:0;">
+            <div class="erp-card-header">
+                <h3 class="erp-card-title">Technical Specifications</h3>
+                {% if ebike.is_archived %}
+                    <span class="badge badge-warning">Archived</span>
+                {% elif ebike.stock_quantity == 0 %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                {% elif ebike.is_low_stock %}
+                    <span class="badge badge-warning">Low Stock</span>
+                {% else %}
+                    <span class="badge badge-success">Active</span>
+                {% endif %}
+            </div>
+
+            <table class="erp-table">
+                <tbody>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Brand</td>
+                        <td><strong>{{ ebike.brand.name }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Model &amp; Code</td>
+                        <td><strong>{{ ebike.model_name }}</strong> ({{ ebike.model_number }})</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Battery Capacity</td>
+                        <td><strong>{{ ebike.battery_capacity }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Certified Range</td>
+                        <td><strong>{{ ebike.range_km }} km / charge</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Motor Power</td>
+                        <td><strong>{{ ebike.motor_power }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Top Speed</td>
+                        <td><strong>{{ ebike.max_speed }} km/h</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--ink-secondary); font-weight:600;">Finish Color</td>
+                        <td><strong>{{ ebike.color }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if can_manage_inventory %}
+        <div class="erp-card" style="margin-bottom:0;">
+            <div class="erp-card-header">
+                <div>
+                    <h3 class="erp-card-title">Quick Stock Update</h3>
+                    <p class="erp-card-subtitle">Logs directly into the inventory audit ledger</p>
+                </div>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">Operation</label>
+                        {{ adj_form.action_type }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Units</label>
+                        {{ adj_form.quantity }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Audit Note</label>
+                    {{ adj_form.note }}
+                </div>
+                <button type="submit" class="btn btn-electric">
+                    <i class="fa-solid fa-boxes-stacked"></i> Update Stock
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stock Movement Audit History -->
+<div class="erp-card" style="margin-top:22px;">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title">Inventory Change History</h3>
+            <p class="erp-card-subtitle">Complete audit trail of stock additions, sales deductions &amp; adjustments</p>
+        </div>
+        {% if request.user.is_admin_role %}
+        <form method="post" action="{% url 'inventory:delete' ebike.pk %}" onsubmit="return confirm('Permanently delete this E-Bike? Only allowed if it has no sales/service history.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">
+                <i class="fa-solid fa-trash"></i> Delete Vehicle
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Type</th>
+                    <th>Change</th>
+                    <th>Stock Level</th>
+                    <th>Note</th>
+                    <th>Staff</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td style="white-space:nowrap;">{{ tx.created_at|date:"d M Y, h:i A" }}</td>
+                    <td>
+                        {% if tx.transaction_type == 'IN' %}
+                            <span class="badge badge-success">Stock In</span>
+                        {% elif tx.transaction_type == 'OUT' %}
+                            <span class="badge badge-info">Sale Out</span>
+                        {% else %}
+                            <span class="badge badge-warning">Adjustment</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums" style="font-weight:700;">
+                        {% if tx.quantity_change > 0 %}
+                            <span style="color:var(--success-text);">+{{ tx.quantity_change }}</span>
+                        {% else %}
+                            <span style="color:var(--danger-text);">{{ tx.quantity_change }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums">{{ tx.previous_stock }} &rarr; <strong>{{ tx.new_stock }}</strong></td>
+                    <td>{{ tx.note|default:"-" }}</td>
+                    <td>{{ tx.performed_by.username|default:"System" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <p>No inventory movements recorded yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

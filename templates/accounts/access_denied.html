@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Restricted Access{% endblock %}
+
+{% block content %}
+<div class="erp-card" style="text-align: center; padding: 48px 24px; max-width: 560px; margin: 40px auto;">
+    <div style="font-size: 3rem; color: var(--danger); margin-bottom: 14px;">
+        <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <h2 style="color: var(--navy-900); margin-bottom: 8px;">Access Restricted</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 22px;">
+        Your current role (<strong>{{ request.user.get_role_display }}</strong>) does not have permission to access this module.
+    </p>
+    <a href="{% url 'dashboard:index' %}" class="btn btn-primary">
+        <i class="fa-solid fa-arrow-left"></i> Return to Dashboard
+    </a>
+</div>
+{% endblock %}

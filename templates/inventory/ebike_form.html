@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="erp-card" style="max-width: 960px; margin: 0 auto;">
+    <div class="erp-card-header">
+        <div>
+            <h2 class="erp-card-title">{{ title }}</h2>
+            <p class="erp-card-subtitle">Enter complete vehicle specifications, chassis ID &amp; showroom pricing.</p>
+        </div>
+        <a href="{% url 'inventory:list' %}" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <h3 style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--vip-orange); margin-bottom:14px;">
+            1. Vehicle Identification
+        </h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Brand * (<a href="{% url 'inventory:brand_list' %}" style="color:var(--vip-orange);">+ Add Brand</a>)</label>
+                {{ form.brand }}
+                {% if form.brand.errors %}<div class="error-text">{{ form.brand.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Model Name *</label>
+                {{ form.model_name }}
+                {% if form.model_name.errors %}<div class="error-text">{{ form.model_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Model Number *</label>
+                {{ form.model_number }}
+                {% if form.model_number.errors %}<div class="error-text">{{ form.model_number.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Chassis Number (Unique) *</label>
+                {{ form.chassis_number }}
+                {% if form.chassis_number.errors %}<div class="error-text">{{ form.chassis_number.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Color *</label>
+                {{ form.color }}
+                {% if form.color.errors %}<div class="error-text">{{ form.color.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+
+        <h3 style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--vip-orange); margin: 14px 0;">
+            2. Performance &amp; Battery Specifications
+        </h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Battery Capacity *</label>
+                {{ form.battery_capacity }}
+                {% if form.battery_capacity.errors %}<div class="error-text">{{ form.battery_capacity.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Range per Charge (km) *</label>
+                {{ form.range_km }}
+                {% if form.range_km.errors %}<div class="error-text">{{ form.range_km.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Motor Power *</label>
+                {{ form.motor_power }}
+                {% if form.motor_power.errors %}<div class="error-text">{{ form.motor_power.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Maximum Speed (km/h) *</label>
+                {{ form.max_speed }}
+                {% if form.max_speed.errors %}<div class="error-text">{{ form.max_speed.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+
+        <h3 style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--vip-orange); margin: 14px 0;">
+            3. Pricing, Stock &amp; Media
+        </h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Purchase Price (₹) *</label>
+                {{ form.purchase_price }}
+                {% if form.purchase_price.errors %}<div class="error-text">{{ form.purchase_price.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Selling Price (₹) *</label>
+                {{ form.selling_price }}
+                {% if form.selling_price.errors %}<div class="error-text">{{ form.selling_price.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Stock Quantity *</label>
+                {{ form.stock_quantity }}
+                {% if form.stock_quantity.errors %}<div class="error-text">{{ form.stock_quantity.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Product Image (JPG/PNG/WEBP, max 5MB)</label>
+                {{ form.image }}
+                {% if form.image.errors %}<div class="error-text">{{ form.image.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Description &amp; Notes</label>
+            {{ form.description }}
+        </div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;">
+            <button type="submit" class="btn btn-electric">
+                <i class="fa-solid fa-floppy-disk"></i> Save E-Bike Record
+            </button>
+            <a href="{% url 'inventory:list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

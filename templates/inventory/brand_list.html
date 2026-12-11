@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}E-Bike Brands | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}E-Bike Brands{% endblock %}
+
+{% block content %}
+<div class="dashboard-split-grid">
+    <!-- Add Brand Form -->
+    <div class="erp-card" style="margin-bottom:0;">
+        <div class="erp-card-header">
+            <h2 class="erp-card-title">Add New E-Bike Brand</h2>
+            <a href="{% url 'inventory:list' %}" class="btn btn-outline btn-sm">Back to Inventory</a>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Brand Name *</label>
+                {{ form.name }}
+                {% if form.name.errors %}<div class="error-text">{{ form.name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                {{ form.description }}
+            </div>
+            <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+                {{ form.is_active }}
+                <label for="{{ form.is_active.id_for_label }}" style="font-size:0.88rem; font-weight:600;">Active Brand</label>
+            </div>
+            <button type="submit" class="btn btn-electric">
+                <i class="fa-solid fa-plus"></i> Save Brand
+            </button>
+        </form>
+    </div>
+
+    <!-- Brand Directory -->
+    <div class="erp-card" style="margin-bottom:0;">
+        <div class="erp-card-header">
+            <h2 class="erp-card-title">Registered Brands ({{ brands|length }})</h2>
+        </div>
+
+        {% if brands %}
+        <div class="table-responsive">
+            <table class="erp-table">
+                <thead>
+                    <tr>
+                        <th>Brand Name</th>
+                        <th>Models</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in brands %}
+                    <tr>
+                        <td><strong>{{ b.name }}</strong></td>
+                        <td class="tabular-nums">{{ b.ebikes.count }}</td>
+                        <td>
+                            {% if b.is_active %}
+                                <span class="badge badge-success">Active</span>
+                            {% else %}
+                                <span class="badge badge-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-tags"></i>
+            <p>No brands added yet. Create your first brand on the left.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

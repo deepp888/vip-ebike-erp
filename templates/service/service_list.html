@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Service &amp; Repairs | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Service &amp; Repairs{% endblock %}
+
+{% block content %}
+<!-- Hero Header -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-screwdriver-wrench"></i> WORKSHOP &amp; AFTER-SALES</div>
+        <h2 class="hero-title">Service &amp; Maintenance</h2>
+        <p class="hero-subtitle">Book service jobs, assign technicians, track repair progress &amp; manage service billing.</p>
+    </div>
+    <div class="hero-actions">
+        <a href="?status=PENDING_ALL" class="btn btn-outline">
+            <i class="fa-solid fa-clock"></i> Pending Queue ({{ pending_count }})
+        </a>
+        <a href="{% url 'service:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-plus"></i> Book Service
+        </a>
+    </div>
+</div>
+
+<!-- 4 Live Workshop KPIs -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+    <div class="kpi-card featured">
+        <div class="kpi-top">
+            <span class="kpi-label">Service Revenue</span>
+            <div class="kpi-icon orange-glow"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        </div>
+        <div class="kpi-value">₹{{ service_revenue|floatformat:0|intcomma }}</div>
+        <div class="kpi-meta">From completed &amp; delivered jobs</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Pending Queue</span>
+            <div class="kpi-icon gold"><i class="fa-solid fa-hourglass-half"></i></div>
+        </div>
+        <div class="kpi-value">{{ pending_count|intcomma }}</div>
+        <div class="kpi-meta">Requested &amp; in-progress bikes</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Ready for Delivery</span>
+            <div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div>
+        </div>
+        <div class="kpi-value">{{ completed_ready_count|intcomma }}</div>
+        <div class="kpi-meta">Completed jobs awaiting pickup</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Service Jobs</span>
+            <div class="kpi-icon titanium"><i class="fa-solid fa-wrench"></i></div>
+        </div>
+        <div class="kpi-value">{{ total_jobs|intcomma }}</div>
+        <div class="kpi-meta">All-time workshop records</div>
+    </div>
+</div>
+
+<!-- Search & Filter Card -->
+<div class="erp-card">
+    <form method="get" class="form-grid" style="align-items: end; gap: 12px;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Search Job ID, Customer, Phone or Chassis</label>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="e.g., SRV-0001, Rohan, CHASSIS...">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Service Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="PENDING_ALL" {% if filters.status == 'PENDING_ALL' %}selected{% endif %}>Pending (Requested + In Progress)</option>
+                {% for code, label in status_choices %}
+                    <option value="{{ code }}" {% if filters.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Assigned Technician</label>
+            <select name="technician" class="form-select">
+                <option value="">All Technicians</option>
+                {% for tech in technicians %}
+                    <option value="{{ tech.id }}" {% if filters.technician == tech.id|stringformat:"s" %}selected{% endif %}>
+                        {{ tech.get_full_name|default:tech.username }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">
+                <i class="fa-solid fa-magnifying-glass"></i> Filter
+            </button>
+            <a href="{% url 'service:list' %}" class="btn btn-outline" title="Reset Filters">
+                <i class="fa-solid fa-rotate-left"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Service Records Table -->
+<div class="erp-card">
+    <div class="erp-card-header">
+        <div>
+            <h3 class="erp-card-title">Workshop Job Cards</h3>
+            <p class="erp-card-subtitle">Showing {{ services|length }} service record(s)</p>
+        </div>
+    </div>
+
+    {% if services %}
+    <div class="table-responsive">
+        <table class="erp-table">
+            <thead>
+                <tr>
+                    <th>Job ID</th>
+                    <th>Service Date</th>
+                    <th>Customer</th>
+                    <th>E-Bike &amp; Chassis</th>
+                    <th>Technician</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Charges</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for srv in services %}
+                <tr>
+                    <td>
+                        <a href="{% url 'service:detail' srv.pk %}" style="font-weight:700; color:var(--vip-orange); text-decoration:none;">
+                            #SRV-{{ srv.id|stringformat:"04d" }}
+                        </a>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <div>{{ srv.service_date|date:"d M Y" }}</div>
+                        {% if srv.next_service_date %}
+                            <div style="font-size:0.74rem; color:var(--ink-secondary);">Next: {{ srv.next_service_date|date:"d M Y" }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'customers:detail' srv.customer.pk %}" style="font-weight:600; color:var(--ink-primary); text-decoration:none;">
+                            {{ srv.customer.full_name }}
+                        </a>
+                        <div class="tabular-nums" style="font-size:0.78rem; color:var(--ink-secondary);">{{ srv.customer.phone_number }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ srv.ebike.brand.name }} {{ srv.ebike.model_name }}</strong>
+                        <div style="font-family:monospace; font-size:0.78rem; color:var(--ink-secondary);">{{ srv.chassis_number }}</div>
+                    </td>
+                    <td>
+                        {{ srv.assigned_technician.get_full_name|default:srv.assigned_technician.username|default:"Unassigned" }}
+                    </td>
+                    <td>
+                        {% if srv.status == 'DELIVERED' %}
+                            <span class="badge badge-success">Delivered</span>
+                        {% elif srv.status == 'COMPLETED' %}
+                            <span class="badge badge-info">Completed</span>
+                        {% elif srv.status == 'IN_PROGRESS' %}
+                            <span class="badge badge-warning">In Progress</span>
+                        {% else %}
+                            <span class="badge badge-danger">Requested</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums" style="text-align:right;">
+                        <strong>₹{{ srv.service_charges|floatformat:2|intcomma }}</strong>
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <a href="{% url 'service:detail' srv.pk %}" class="btn btn-outline btn-sm" title="Manage Job">
+                            <i class="fa-solid fa-eye"></i> Manage
+                        </a>
+                        <a href="{% url 'service:edit' srv.pk %}" class="btn btn-primary btn-sm" title="Edit Job">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-screwdriver-wrench"></i>
+        <p style="font-weight:600; color:var(--ink-primary); margin-bottom:6px;">No service requests found</p>
+        <p style="font-size:0.85rem; margin-bottom:16px;">Book a new maintenance or repair job card to start tracking workshop operations.</p>
+        <a href="{% url 'service:create' %}" class="btn btn-electric">
+            <i class="fa-solid fa-plus"></i> Book First Service
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

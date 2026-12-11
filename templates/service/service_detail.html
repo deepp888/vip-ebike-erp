@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Service Job #SRV-{{ srv.id|stringformat:"04d" }} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Service Job Card{% endblock %}
+
+{% block content %}
+<!-- Hero Header -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-wrench"></i> WORKSHOP JOB CARD</div>
+        <h2 class="hero-title">#SRV-{{ srv.id|stringformat:"04d" }} &mdash; {{ srv.ebike.brand.name }} {{ srv.ebike.model_name }}</h2>
+        <p class="hero-subtitle">
+            Chassis: <strong style="font-family:monospace;">{{ srv.chassis_number }}</strong> &bull;
+            Booked on {{ srv.service_date|date:"d M Y" }}
+        </p>
+    </div>
+    <div class="hero-actions">
+        <a href="{% url 'service:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> All Jobs
+        </a>
+        <a href="{% url 'service:edit' srv.pk %}" class="btn btn-primary">
+            <i class="fa-solid fa-pen"></i> Edit Full Card
+        </a>
+    </div>
+</div>
+
+<div class="charts-grid" style="align-items: start;">
+    <!-- Left: Full Job Specifications -->
+    <div class="erp-card" style="margin-bottom:0;">
+        <div class="erp-card-header">
+            <div>
+                <h3 class="erp-card-title">Vehicle &amp; Customer Information</h3>
+                <p class="erp-card-subtitle">Created {{ srv.created_at|date:"d M Y, h:i A" }}</p>
+            </div>
+            {% if srv.status == 'DELIVERED' %}
+                <span class="badge badge-success">Delivered</span>
+            {% elif srv.status == 'COMPLETED' %}
+                <span class="badge badge-info">Completed</span>
+            {% elif srv.status == 'IN_PROGRESS' %}
+                <span class="badge badge-warning">In Progress</span>
+            {% else %}
+                <span class="badge badge-danger">Requested</span>
+            {% endif %}
+        </div>
+
+        <div class="form-grid" style="margin-bottom:18px;">
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Customer</div>
+                <div style="font-weight:700; margin-top:4px;">
+                    <a href="{% url 'customers:detail' srv.customer.pk %}" style="color:var(--ink-primary); text-decoration:none;">
+                        {{ srv.customer.full_name }}
+                    </a>
+                </div>
+                <div class="tabular-nums" style="font-size:0.82rem; color:var(--ink-secondary);">{{ srv.customer.phone_number }} &bull; {{ srv.customer.city }}</div>
+            </div>
+
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Service Charges</div>
+                <div class="tabular-nums" style="font-size:1.35rem; font-weight:800; color:var(--vip-orange); margin-top:2px;">
+                    ₹{{ srv.service_charges|floatformat:2|intcomma }}
+                </div>
+            </div>
+
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Assigned Technician</div>
+                <div style="font-weight:700; margin-top:4px;">
+                    {{ srv.assigned_technician.get_full_name|default:srv.assigned_technician.username|default:"Not Assigned Yet" }}
+                </div>
+            </div>
+
+            <div style="background:var(--bg-canvas); padding:14px 16px; border-radius:14px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Next Service Due</div>
+                <div style="font-weight:700; margin-top:4px;">
+                    {% if srv.next_service_date %}
+                        {{ srv.next_service_date|date:"d M Y" }}
+                    {% else %}
+                        Not Scheduled
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div style="padding-top:14px; border-top:1px solid var(--border-hairline);">
+            <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary); margin-bottom:6px;">
+                Reported Issue &amp; Maintenance Notes
+            </div>
+            <p style="font-size:0.93rem; color:var(--ink-primary); white-space:pre-line;">{{ srv.problem_description }}</p>
+        </div>
+
+        {% if request.user.is_admin_role %}
+        <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--border-hairline); text-align:right;">
+            <form method="post" action="{% url 'service:delete' srv.pk %}" onsubmit="return confirm('Delete this service job card permanently?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="fa-solid fa-trash"></i> Delete Job Card
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right: Quick Workflow Status Update -->
+    <div class="erp-card" style="margin-bottom:0;">
+        <div class="erp-card-header">
+            <div>
+                <h3 class="erp-card-title">Update Job Progress</h3>
+                <p class="erp-card-subtitle">Change status, technician or final bill</p>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'service:update_status' srv.pk %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Workflow Status *</label>
+                {{ status_form.status }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Assigned Technician</label>
+                {{ status_form.assigned_technician }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Service Charges (₹)</label>
+                {{ status_form.service_charges }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Next Service Date</label>
+                {{ status_form.next_service_date }}
+            </div>
+
+            <button type="submit" class="btn btn-electric" style="width:100%;">
+                <i class="fa-solid fa-check"></i> Update Service Status
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

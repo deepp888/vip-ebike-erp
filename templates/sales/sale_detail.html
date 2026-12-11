@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Invoice {% if sale.invoice %}{{ sale.invoice.invoice_number }}{% else %}#{{ sale.id }}{% endif %} | VIP E-BIKE ERP{% endblock %}
+{% block page_title %}Tax Invoice Details{% endblock %}
+
+{% block content %}
+<!-- Top Header -->
+<div class="apple-hero-banner">
+    <div>
+        <div class="hero-eyebrow"><i class="fa-solid fa-file-invoice"></i> OFFICIAL TAX INVOICE</div>
+        <h2 class="hero-title">
+            {% if sale.invoice %}{{ sale.invoice.invoice_number }}{% else %}#SALE-{{ sale.id }}{% endif %}
+        </h2>
+        <p class="hero-subtitle">
+            Billed on {{ sale.sale_date|date:"d M Y, h:i A" }} &bull; Sold by {{ sale.sold_by.get_full_name|default:sale.sold_by.username|default:"Showroom Staff" }}
+        </p>
+    </div>
+    <div class="hero-actions">
+        <a href="{% url 'sales:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> All Sales
+        </a>
+        <a href="{% url 'sales:invoice_pdf' sale.pk %}" target="_blank" class="btn btn-primary">
+            <i class="fa-solid fa-up-right-from-square"></i> Preview PDF
+        </a>
+        <a href="{% url 'sales:invoice_pdf' sale.pk %}?download=1" class="btn btn-electric">
+            <i class="fa-solid fa-download"></i> Download PDF
+        </a>
+    </div>
+</div>
+
+<div class="charts-grid" style="align-items: start;">
+    <!-- Left: Invoice Items & Financial Breakdown -->
+    <div class="erp-card" style="margin-bottom:0;">
+        <div class="erp-card-header">
+            <div>
+                <h3 class="erp-card-title">Billed Customer &amp; Vehicle</h3>
+                <p class="erp-card-subtitle">
+                    <a href="{% url 'customers:detail' sale.customer.pk %}" style="color:var(--vip-orange); font-weight:700; text-decoration:none;">
+                        {{ sale.customer.full_name }}
+                    </a>
+                    &bull; {{ sale.customer.phone_number }} &bull; {{ sale.customer.city }}
+                </p>
+            </div>
+            {% if sale.payment_status == 'PAID' %}
+                <span class="badge badge-success">Paid in Full</span>
+            {% elif sale.payment_status == 'PARTIAL' %}
+                <span class="badge badge-warning">Partial Payment</span>
+            {% else %}
+                <span class="badge badge-danger">Payment Pending</span>
+            {% endif %}
+        </div>
+
+        <div class="table-responsive">
+            <table class="erp-table">
+                <thead>
+                    <tr>
+                        <th>E-Bike Description</th>
+                        <th>Chassis No.</th>
+                        <th style="text-align:center;">Qty</th>
+                        <th style="text-align:right;">Unit Price</th>
+                        <th style="text-align:right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sale.items.all %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.ebike.brand.name }} {{ item.ebike.model_name }}</strong>
+                            <div style="font-size:0.78rem; color:var(--ink-secondary);">
+                                {{ item.ebike.color }} &bull; {{ item.ebike.battery_capacity }} &bull; {{ item.ebike.range_km }} km
+                            </div>
+                        </td>
+                        <td style="font-family:monospace; font-size:0.83rem;">{{ item.ebike.chassis_number }}</td>
+                        <td class="tabular-nums" style="text-align:center;"><strong>{{ item.quantity }}</strong></td>
+                        <td class="tabular-nums" style="text-align:right;">₹{{ item.unit_price|floatformat:2|intcomma }}</td>
+                        <td class="tabular-nums" style="text-align:right;"><strong>₹{{ item.total_price|floatformat:2|intcomma }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Totals Box -->
+        <div style="max-width: 360px; margin-left: auto; margin-top: 22px; background: var(--bg-canvas); padding: 18px 20px; border-radius: 16px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem;">
+                <span style="color:var(--ink-secondary);">Subtotal</span>
+                <strong class="tabular-nums">₹{{ sale.subtotal|floatformat:2|intcomma }}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9rem; color:var(--success-text);">
+                <span>Discount</span>
+                <strong class="tabular-nums">- ₹{{ sale.discount|floatformat:2|intcomma }}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:0.9rem;">
+                <span style="color:var(--ink-secondary);">GST ({{ sale.gst_rate }}%)</span>
+                <strong class="tabular-nums">+ ₹{{ sale.gst_amount|floatformat:2|intcomma }}</strong>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-medium); margin:10px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700;">Grand Total</span>
+                <span class="tabular-nums" style="font-size:1.35rem; font-weight:800; color:var(--ink-primary);">
+                    ₹{{ sale.final_amount|floatformat:2|intcomma }}
+                </span>
+            </div>
+        </div>
+
+        {% if sale.notes %}
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-hairline);">
+            <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; color:var(--ink-tertiary);">Invoice Notes</div>
+            <p style="font-size:0.88rem; color:var(--ink-secondary); margin-top:4px;">{{ sale.notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right: Payment Ledger & Balance Collection -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="erp-card" style="margin-bottom:0;">
+            <div class="erp-card-header">
+                <h3 class="erp-card-title">Payment Summary</h3>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+                <div style="background:var(--success-bg); padding:14px; border-radius:14px;">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--success-text);">Amount Paid</div>
+                    <div class="tabular-nums" style="font-size:1.2rem; font-weight:800; color:var(--success-text); margin-top:2px;">
+                        ₹{{ sale.total_paid|floatformat:2|intcomma }}
+                    </div>
+                </div>
+
+                <div style="background:{% if sale.balance_due > 0 %}var(--danger-bg){% else %}var(--bg-canvas){% endif %}; padding:14px; border-radius:14px;">
+                    <div style="font-size:0.75rem; font-weight:700; color:{% if sale.balance_due > 0 %}var(--danger-text){% else %}var(--ink-secondary){% endif %};">
+                        Balance Due
+                    </div>
+                    <div class="tabular-nums" style="font-size:1.2rem; font-weight:800; color:{% if sale.balance_due > 0 %}var(--danger-text){% else %}var(--ink-primary){% endif %}; margin-top:2px;">
+                        ₹{{ sale.balance_due|floatformat:2|intcomma }}
+                    </div>
+                </div>
+            </div>
+
+            {% if sale.payments.all %}
+            <div class="table-responsive">
+                <table class="erp-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Mode</th>
+                            <th>Ref</th>
+                            <th style="text-align:right;">Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pay in sale.payments.all %}
+                        <tr>
+                            <td style="font-size:0.82rem;">{{ pay.payment_date|date:"d M Y" }}</td>
+                            <td>{{ pay.get_payment_method_display }}</td>
+                            <td style="font-size:0.8rem; color:var(--ink-secondary);">{{ pay.transaction_reference|default:"-" }}</td>
+                            <td class="tabular-nums" style="text-align:right; font-weight:700;">₹{{ pay.amount_paid|floatformat:2|intcomma }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="font-size:0.85rem; color:var(--ink-secondary);">No payments received against this invoice yet.</p>
+            {% endif %}
+        </div>
+
+        {% if sale.balance_due > 0 %}
+        <div class="erp-card" style="margin-bottom:0;">
+            <div class="erp-card-header">
+                <div>
+                    <h3 class="erp-card-title">Collect Balance Payment</h3>
+                    <p class="erp-card-subtitle">Remaining due: ₹{{ sale.balance_due|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+            <form method="post" action="{% url 'sales:add_payment' sale.pk %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Amount Received (₹) *</label>
+                    {{ payment_form.amount_paid }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Payment Method *</label>
+                    {{ payment_form.payment_method }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Transaction Reference</label>
+                    {{ payment_form.transaction_reference }}
+                </div>
+                <button type="submit" class="btn btn-electric" style="width:100%;">
+                    <i class="fa-solid fa-indian-rupee-sign"></i> Record Payment
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
